@@ -1,0 +1,398 @@
+<div id="photo-order-wrapper">
+  <style>
+    #photo-order-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+      font-family: Arial, sans-serif;
+      color: #111;
+    }
+
+    #photo-order-wrapper h2,
+    #photo-order-wrapper h3 {
+      margin-top: 0;
+    }
+
+    #photo-order-wrapper .page {
+      display: none;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    #photo-order-wrapper .page.active {
+      display: block;
+    }
+
+    #photo-order-wrapper .photo-item {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+      background: #fafafa;
+    }
+
+    #photo-order-wrapper label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    #photo-order-wrapper input,
+    #photo-order-wrapper select,
+    #photo-order-wrapper textarea {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 14px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+
+    #photo-order-wrapper .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    #photo-order-wrapper button {
+      background: #111;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 18px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    #photo-order-wrapper button:hover {
+      opacity: 0.92;
+    }
+
+    #photo-order-wrapper button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #photo-order-wrapper .summary-line,
+    #photo-order-wrapper .info-line {
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    #photo-order-wrapper .payment-links ul {
+      padding-left: 18px;
+    }
+
+    #photo-order-wrapper .payment-links li {
+      margin-bottom: 8px;
+    }
+
+    #photo-order-wrapper .notice {
+      font-weight: bold;
+      margin-top: 20px;
+    }
+
+    #photo-order-wrapper .status {
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    #photo-order-wrapper .total-box,
+    #photo-order-wrapper .order-box {
+      font-size: 18px;
+      font-weight: bold;
+      margin: 15px 0;
+    }
+  </style>
+
+  <!-- PAGE 1 -->
+  <div id="orderPage1" class="page active">
+    <h2>Select Your Photos</h2>
+    <div id="photoOptions"></div>
+
+    <div class="button-row">
+      <button type="button" onclick="photoOrderGoToPage(2)">Next</button>
+    </div>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div id="orderPage2" class="page">
+    <h2>Customer Information</h2>
+
+    <label for="photoOrderFirstName">First Name</label>
+    <input id="photoOrderFirstName" type="text">
+
+    <label for="photoOrderLastName">Last Name</label>
+    <input id="photoOrderLastName" type="text">
+
+    <label for="photoOrderAddress">Complete Address</label>
+    <textarea id="photoOrderAddress" rows="4"></textarea>
+
+    <label for="photoOrderPhone">Phone Number</label>
+    <input id="photoOrderPhone" type="text">
+
+    <label for="photoOrderEmail">Email Address</label>
+    <input id="photoOrderEmail" type="email">
+
+    <div class="button-row">
+      <button type="button" onclick="photoOrderGoToPage(1)">Back</button>
+      <button type="button" onclick="photoOrderGoToPage(3)">Next</button>
+    </div>
+  </div>
+
+  <!-- PAGE 3 -->
+  <div id="orderPage3" class="page">
+    <h2>Order Summary</h2>
+
+    <div id="photoOrderCustomerSummary"></div>
+    <hr>
+    <div id="photoOrderItemSummary"></div>
+
+    <div id="photoOrderTotal" class="total-box"></div>
+    <div id="photoOrderNumber" class="order-box"></div>
+
+    <div class="payment-links">
+      <h3>Payment Options</h3>
+      <ul>
+        <li><a href="https://cash.app/$YourCashTag" target="_blank" rel="noopener">Cash App</a></li>
+        <li><a href="https://venmo.com/YourVenmoUsername" target="_blank" rel="noopener">Venmo</a></li>
+        <li><a href="https://paypal.me/YourPayPalName" target="_blank" rel="noopener">PayPal</a></li>
+        <li>Zelle: your@email.com or your phone number</li>
+        <li>Apple Pay: your phone number</li>
+      </ul>
+    </div>
+
+    <p class="notice">When using the payment method of your choice, please add your order number to the payment message</p>
+
+    <div class="button-row">
+      <button type="button" onclick="photoOrderGoToPage(2)">Back</button>
+      <button type="button" id="photoOrderSubmitBtn" onclick="submitPhotoOrder()">Submit Order</button>
+    </div>
+
+    <p id="photoOrderStatus" class="status"></p>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const GOOGLE_SCRIPT_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+  const photosData = [
+    {
+      name: "Photo 1",
+      sizes: {
+        "4x6": 5,
+        "5x7": 8,
+        "8x10": 15
+      }
+    },
+    {
+      name: "Photo 2",
+      sizes: {
+        "4x6": 5,
+        "5x7": 8,
+        "8x10": 15
+      }
+    },
+    {
+      name: "Photo 3",
+      sizes: {
+        "4x6": 5,
+        "5x7": 8,
+        "8x10": 15
+      }
+    }
+  ];
+
+  const photoOptions = document.getElementById("photoOptions");
+
+  photosData.forEach((photo, index) => {
+    const sizeOptions = Object.keys(photo.sizes).map(size => {
+      return `<option value="${size}">${size} - $${photo.sizes[size]}</option>`;
+    }).join("");
+
+    photoOptions.innerHTML += `
+      <div class="photo-item">
+        <h3>${photo.name}</h3>
+
+        <label for="photoSize${index}">Choose Size</label>
+        <select id="photoSize${index}">
+          ${sizeOptions}
+        </select>
+
+        <label for="photoQty${index}">Quantity</label>
+        <input id="photoQty${index}" type="number" min="0" value="0">
+      </div>
+    `;
+  });
+
+  window.photoOrderGoToPage = function(pageNumber) {
+    if (pageNumber === 2) {
+      const hasItem = getSelectedItems().length > 0;
+      if (!hasItem) {
+        alert("Please select at least one photo and quantity before continuing.");
+        return;
+      }
+    }
+
+    if (pageNumber === 3) {
+      if (!validateCustomerFields()) {
+        alert("Please complete all customer information fields.");
+        return;
+      }
+      generatePhotoOrderSummary();
+    }
+
+    document.querySelectorAll("#photo-order-wrapper .page").forEach(page => {
+      page.classList.remove("active");
+    });
+
+    document.getElementById("orderPage" + pageNumber).classList.add("active");
+  };
+
+  function validateCustomerFields() {
+    const firstName = document.getElementById("photoOrderFirstName").value.trim();
+    const lastName = document.getElementById("photoOrderLastName").value.trim();
+    const address = document.getElementById("photoOrderAddress").value.trim();
+    const phone = document.getElementById("photoOrderPhone").value.trim();
+    const email = document.getElementById("photoOrderEmail").value.trim();
+
+    return firstName && lastName && address && phone && email;
+  }
+
+  function getSelectedItems() {
+    const items = [];
+
+    photosData.forEach((photo, index) => {
+      const size = document.getElementById("photoSize" + index).value;
+      const qty = parseInt(document.getElementById("photoQty" + index).value, 10) || 0;
+
+      if (qty > 0) {
+        const price = photo.sizes[size];
+        const itemTotal = qty * price;
+
+        items.push({
+          photo: photo.name,
+          size: size,
+          qty: qty,
+          price: price,
+          itemTotal: itemTotal
+        });
+      }
+    });
+
+    return items;
+  }
+
+  function generatePhotoOrderSummary() {
+    const firstName = document.getElementById("photoOrderFirstName").value.trim();
+    const lastName = document.getElementById("photoOrderLastName").value.trim();
+    const address = document.getElementById("photoOrderAddress").value.trim();
+    const phone = document.getElementById("photoOrderPhone").value.trim();
+    const email = document.getElementById("photoOrderEmail").value.trim();
+
+    const items = getSelectedItems();
+
+    let total = 0;
+    items.forEach(item => total += item.itemTotal);
+
+    const orderNum = "ORD-" + Date.now();
+
+    const customerSummary = `
+      <div class="info-line"><strong>Name:</strong> ${escapeHtml(firstName)} ${escapeHtml(lastName)}</div>
+      <div class="info-line"><strong>Address:</strong> ${escapeHtml(address)}</div>
+      <div class="info-line"><strong>Phone:</strong> ${escapeHtml(phone)}</div>
+      <div class="info-line"><strong>Email:</strong> ${escapeHtml(email)}</div>
+    `;
+
+    let itemSummary = "";
+    items.forEach(item => {
+      itemSummary += `
+        <div class="summary-line">
+          ${escapeHtml(item.photo)} - ${escapeHtml(item.size)} x ${item.qty} @ $${item.price.toFixed(2)} = $${item.itemTotal.toFixed(2)}
+        </div>
+      `;
+    });
+
+    document.getElementById("photoOrderCustomerSummary").innerHTML = customerSummary;
+    document.getElementById("photoOrderItemSummary").innerHTML = itemSummary;
+    document.getElementById("photoOrderTotal").textContent = "Total: $" + total.toFixed(2);
+    document.getElementById("photoOrderNumber").textContent = "Order Number: " + orderNum;
+    document.getElementById("photoOrderStatus").textContent = "";
+
+    window.photoPrintOrderData = {
+      orderNum: orderNum,
+      firstName: firstName,
+      lastName: lastName,
+      address: address,
+      phone: phone,
+      email: email,
+      itemsArray: items,
+      itemsText: items.map(item =>
+        `${item.photo} (${item.size}) x${item.qty} @ $${item.price.toFixed(2)} = $${item.itemTotal.toFixed(2)}`
+      ).join(" | "),
+      total: total.toFixed(2)
+    };
+  }
+
+  window.submitPhotoOrder = function() {
+    const status = document.getElementById("photoOrderStatus");
+    const submitBtn = document.getElementById("photoOrderSubmitBtn");
+
+    if (!window.photoPrintOrderData) {
+      status.textContent = "No order data found. Please complete the order first.";
+      return;
+    }
+
+    if (GOOGLE_SCRIPT_URL === "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE") {
+      status.textContent = "Please add your Google Apps Script Web App URL in the code first.";
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Submitting...";
+    status.textContent = "";
+
+    fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify({
+        orderNum: window.photoPrintOrderData.orderNum,
+        firstName: window.photoPrintOrderData.firstName,
+        lastName: window.photoPrintOrderData.lastName,
+        address: window.photoPrintOrderData.address,
+        phone: window.photoPrintOrderData.phone,
+        email: window.photoPrintOrderData.email,
+        items: window.photoPrintOrderData.itemsText,
+        total: window.photoPrintOrderData.total
+      })
+    })
+    .then(response => response.text())
+    .then(() => {
+      status.textContent = "Order submitted successfully. Please use your order number in your payment message.";
+      submitBtn.textContent = "Submitted";
+    })
+    .catch(error => {
+      console.error(error);
+      status.textContent = "There was an error submitting your order. Please try again.";
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Submit Order";
+    });
+  };
+
+  function escapeHtml(text) {
+    return String(text)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+});
+</script>
